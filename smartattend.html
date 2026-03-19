@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartAttend – Intelligent Attendance Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --bg:#f0f4ff;--surface:#ffffff;--surface2:#f7f9ff;--border:#e2e8f8;
+  --text:#0f1629;--text2:#4a5580;--text3:#8892b0;
+  --accent:#3b5bdb;--accent2:#4c6ef5;--accent-light:#dbe4ff;
+  --green:#12b76a;--green-light:#d1fae5;
+  --red:#f04438;--red-light:#fee4e2;
+  --yellow:#f79009;--yellow-light:#fef3c7;
+  --purple:#7c3aed;--purple-light:#ede9fe;
+  --shadow:0 1px 3px rgba(59,91,219,.08),0 8px 24px rgba(59,91,219,.06);
+  --shadow-lg:0 4px 6px rgba(59,91,219,.07),0 20px 40px rgba(59,91,219,.12);
+  --radius:16px;--radius-sm:10px;--sidebar-w:260px;
+  --transition:all .25s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"]{
+  --bg:#0a0e1a;--surface:#111827;--surface2:#1a2236;--border:#1e2d4a;
+  --text:#f0f4ff;--text2:#94a3c8;--text3:#546080;
+  --accent:#4c6ef5;--accent2:#6381f7;--accent-light:#1a2547;
+  --green-light:#0a2e1e;--red-light:#2e0f0e;--yellow-light:#2a1e07;--purple-light:#1e0f3a;
+  --shadow:0 1px 3px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  --shadow-lg:0 4px 6px rgba(0,0,0,.3),0 20px 40px rgba(0,0,0,.35);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:15px;}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden;}
+.auth-screen::before{content:'';position:absolute;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(59,91,219,.12) 0%,transparent 70%);top:-200px;left:-200px;pointer-events:none;}
+.auth-screen::after{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.08) 0%,transparent 70%);bottom:-100px;right:-100px;pointer-events:none;}
+.auth-card{background:var(--surface);border-radius:24px;padding:48px;width:100%;max-width:460px;box-shadow:var(--shadow-lg);border:1px solid var(--border);position:relative;z-index:1;animation:slideUp .5s cubic-bezier(.4,0,.2,1) both;}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px;}
+.auth-logo-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:20px;color:white;}
+.auth-logo-text{font-weight:800;font-size:1.4rem;letter-spacing:-.5px;}
+.auth-logo-text span{color:var(--accent);}
+.auth-title{font-size:1.6rem;font-weight:700;margin-bottom:6px;}
+.auth-sub{color:var(--text2);font-size:.9rem;margin-bottom:28px;}
+.form-group{margin-bottom:18px;}
+.form-label{display:block;font-size:.82rem;font-weight:600;color:var(--text2);margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase;}
+.form-control{width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);font-family:inherit;font-size:.9rem;transition:var(--transition);outline:none;}
+.form-control:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-light);}
+.role-pills{display:flex;gap:8px;margin-bottom:20px;}
+.role-pill{flex:1;padding:10px 8px;text-align:center;border:1.5px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;font-size:.82rem;font-weight:600;color:var(--text2);background:var(--surface2);transition:var(--transition);}
+.role-pill.active,.role-pill:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:var(--radius-sm);font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:var(--transition);}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;width:100%;padding:14px;font-size:.95rem;box-shadow:0 4px 14px rgba(59,91,219,.35);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,91,219,.45);}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text2);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+.btn-sm{padding:7px 14px;font-size:.8rem;border-radius:8px;}
+.btn-red{background:var(--red);color:white;}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1.5px solid var(--border);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.auth-footer{text-align:center;margin-top:20px;font-size:.85rem;color:var(--text2);}
+.auth-footer a{color:var(--accent);font-weight:600;cursor:pointer;}
+.app{display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;overflow-y:auto;}
+.sidebar-header{padding:22px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.sidebar-logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:16px;color:white;flex-shrink:0;}
+.sidebar-brand{font-weight:800;font-size:1.05rem;letter-spacing:-.3px;}
+.sidebar-brand span{color:var(--accent);}
+.sidebar-user{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--purple));color:white;}
+.avatar.green{background:linear-gradient(135deg,#12b76a,#059669);}
+.avatar.orange{background:linear-gradient(135deg,#f79009,#d97706);}
+.avatar.sm{width:28px;height:28px;font-size:.7rem;}
+.user-info .name{font-weight:600;font-size:.88rem;line-height:1.2;}
+.role-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.65rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.role-badge.admin{background:var(--purple-light);color:var(--purple);}
+.role-badge.teacher{background:var(--accent-light);color:var(--accent);}
+.role-badge.student{background:var(--green-light);color:var(--green);}
+.sidebar-nav{flex:1;padding:12px;}
+.nav-section{margin-bottom:8px;}
+.nav-section-label{font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);padding:8px 10px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;color:var(--text2);font-size:.855rem;font-weight:500;transition:var(--transition);margin-bottom:2px;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:var(--accent-light);color:var(--accent);font-weight:600;}
+.nav-item .icon{font-size:1.05rem;width:20px;text-align:center;flex-shrink:0;}
+.nav-item .nb{margin-left:auto;background:var(--red);color:white;font-size:.65rem;font-weight:700;padding:2px 6px;border-radius:20px;}
+.sidebar-footer{padding:16px 12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px;}
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:16px;}
+.topbar-title{font-size:1.05rem;font-weight:700;flex:1;}
+.search-bar{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:8px 14px;width:260px;transition:var(--transition);}
+.search-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light);}
+.search-bar input{border:none;background:none;outline:none;font-family:inherit;font-size:.85rem;color:var(--text);flex:1;}
+.search-bar input::placeholder{color:var(--text3);}
+.topbar-actions{display:flex;align-items:center;gap:10px;}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;transition:var(--transition);color:var(--text2);position:relative;}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light);}
+.notif-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--surface);}
+.page-content{padding:28px;flex:1;}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:24px;box-shadow:var(--shadow);}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.card-title{font-size:1rem;font-weight:700;}
+.card-sub{font-size:.8rem;color:var(--text3);margin-top:2px;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);display:flex;align-items:center;gap:16px;transition:var(--transition);}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);}
+.stat-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.stat-icon.blue{background:var(--accent-light);color:var(--accent);}
+.stat-icon.green{background:var(--green-light);color:var(--green);}
+.stat-icon.red{background:var(--red-light);color:var(--red);}
+.stat-icon.purple{background:var(--purple-light);color:var(--purple);}
+.stat-value{font-size:1.7rem;font-weight:800;letter-spacing:-1px;line-height:1;}
+.stat-label{font-size:.78rem;color:var(--text3);margin-top:4px;font-weight:500;}
+.stat-change{font-size:.75rem;font-weight:600;margin-top:4px;}
+.stat-change.up{color:var(--green);}
+.stat-change.down{color:var(--red);}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:10px 14px;text-align:left;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);border-bottom:2px solid var(--border);background:var(--surface2);}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:.875rem;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface2);}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:700;}
+.badge.present{background:var(--green-light);color:var(--green);}
+.badge.absent{background:var(--red-light);color:var(--red);}
+.badge.late{background:var(--yellow-light);color:var(--yellow);}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+.att-btn-group{display:flex;gap:6px;}
+.att-btn{padding:5px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text2);font-size:.75rem;font-weight:700;cursor:pointer;transition:var(--transition);font-family:inherit;}
+.att-btn.sp{border-color:var(--green);color:var(--green);background:var(--green-light);}
+.att-btn.sa{border-color:var(--red);color:var(--red);background:var(--red-light);}
+.att-btn.sl{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-light);}
+.progress-wrap{display:flex;align-items:center;gap:12px;}
+.progress-bar{flex:1;height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;border:1px solid var(--border);}
+.progress-fill{height:100%;border-radius:99px;transition:width .6s;}
+.progress-fill.high{background:linear-gradient(90deg,var(--green),#34d399);}
+.progress-fill.medium{background:linear-gradient(90deg,var(--yellow),#fbbf24);}
+.progress-fill.low{background:linear-gradient(90deg,var(--red),#f87171);}
+.progress-pct{font-size:.8rem;font-weight:700;width:40px;text-align:right;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;}
+.cal-lbl{text-align:center;font-size:.72rem;font-weight:700;color:var(--text3);padding:4px;}
+.cal-day{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;border:1.5px solid transparent;transition:var(--transition);}
+.cal-day.empty{background:none;}
+.cal-day.present{background:var(--green-light);color:var(--green);border-color:var(--green);}
+.cal-day.absent{background:var(--red-light);color:var(--red);border-color:var(--red);}
+.cal-day.late{background:var(--yellow-light);color:var(--yellow);border-color:var(--yellow);}
+.cal-day.today{box-shadow:0 0 0 2px var(--accent);font-weight:800;}
+.cal-day.future{color:var(--text3);background:var(--surface2);}
+.notif-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);}
+.notif-item:last-child{border-bottom:none;}
+.notif-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1rem;}
+.notif-icon.warn{background:var(--yellow-light);color:var(--yellow);}
+.notif-icon.info{background:var(--accent-light);color:var(--accent);}
+.notif-icon.success{background:var(--green-light);color:var(--green);}
+.notif-icon.danger{background:var(--red-light);color:var(--red);}
+.modal-overlay{position:fixed;inset:0;z-index:999;background:rgba(10,14,26,.5);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border-radius:20px;padding:32px;width:90%;max-width:500px;border:1px solid var(--border);box-shadow:var(--shadow-lg);transform:scale(.95) translateY(10px);transition:transform .25s cubic-bezier(.4,0,.2,1);}
+.modal-overlay.open .modal{transform:scale(1) translateY(0);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.modal-title{font-size:1.1rem;font-weight:700;}
+.modal-close{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:var(--text2);transition:var(--transition);}
+.modal-close:hover{border-color:var(--red);color:var(--red);background:var(--red-light);}
+.qr-container{text-align:center;padding:20px;background:var(--surface2);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px;}
+#qrcode{display:inline-block;padding:12px;background:white;border-radius:12px;}
+.chart-card{position:relative;height:260px;}
+.alert{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:12px;margin-bottom:16px;}
+.alert.warn{background:var(--yellow-light);border:1px solid var(--yellow);}
+.alert.danger{background:var(--red-light);border:1px solid var(--red);}
+.alert.success{background:var(--green-light);border:1px solid var(--green);}
+.alert.info{background:var(--accent-light);border:1px solid var(--accent);}
+.tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:20px;border:1px solid var(--border);}
+.tab{flex:1;padding:8px 14px;border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;color:var(--text2);text-align:center;transition:var(--transition);border:none;background:none;font-family:inherit;}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow);}
+.switch{position:relative;display:inline-block;width:40px;height:22px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:99px;transition:var(--transition);}
+.slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:white;border-radius:50%;transition:var(--transition);}
+input:checked+.slider{background:var(--accent);}
+input:checked+.slider::before{transform:translateX(18px);}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:.75rem;font-weight:600;background:var(--surface2);border:1px solid var(--border);color:var(--text2);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page{animation:fadeIn .3s ease both;}
+.hidden{display:none!important;}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.welcome-banner{background:linear-gradient(135deg,var(--accent) 0%,var(--purple) 100%);border-radius:var(--radius);padding:24px 28px;margin-bottom:24px;color:white;position:relative;overflow:hidden;}
+.welcome-banner::after{content:'🎓';position:absolute;right:28px;top:50%;transform:translateY(-50%);font-size:3rem;opacity:.25;}
+.welcome-banner h2{font-size:1.25rem;font-weight:800;margin-bottom:4px;}
+.welcome-banner p{font-size:.87rem;opacity:.85;}
+#toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:var(--surface);border-radius:12px;padding:14px 20px;box-shadow:var(--shadow-lg);font-size:.875rem;font-weight:600;z-index:9999;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;}
+#toast.show{opacity:1;transform:translateY(0);}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:var(--text2);}
+.legend-dot{width:10px;height:10px;border-radius:3px;}
+.srow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;transition:var(--transition);}
+.srow:hover{background:var(--surface2);}
+select.form-control{cursor:pointer;}
+@media(max-width:768px){.sidebar{transform:translateX(-100%);}.main{margin-left:0;}.grid-2{grid-template-columns:1fr;}.stat-grid{grid-template-columns:1fr 1fr;}.page-content{padding:16px;}}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🎓</div>
+      <div class="auth-logo-text">Smart<span>Attend</span></div>
+    </div>
+    <div id="loginForm">
+      <h2 class="auth-title">Welcome back 👋</h2>
+      <p class="auth-sub">Sign in to your SmartAttend account</p>
+      <div class="form-group">
+        <label class="form-label">Sign in as</label>
+        <div class="role-pills">
+          <div class="role-pill active" onclick="pickRole('admin',this)">🛡️ Admin</div>
+          <div class="role-pill" onclick="pickRole('teacher',this)">👨‍🏫 Teacher</div>
+          <div class="role-pill" onclick="pickRole('student',this)">🎓 Student</div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-control" id="loginEmail" value="admin@school.edu"></div>
+      <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-control" id="loginPass" value="password"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Sign In →</button>
+      <div class="auth-footer"><a onclick="showForgot()">Forgot password?</a> &nbsp;·&nbsp; <a onclick="showSignup()">Sign Up</a></div>
+    </div>
+    <div id="signupForm" class="hidden">
+      <h2 class="auth-title">Create account ✨</h2>
+      <p class="auth-sub">Join SmartAttend today</p>
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" id="regName" placeholder="Your full name"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email" id="regEmail" placeholder="you@school.edu"></div>
+      <div class="form-group"><label class="form-label">Role</label><select class="form-control" id="regRole"><option value="student">Student</option><option value="teacher">Teacher</option></select></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" id="regPass" placeholder="Create a password"></div>
+      <button class="btn btn-primary" onclick="doSignup()">Create Account →</button>
+      <div class="auth-footer">Already have an account? <a onclick="showLogin()">Sign In</a></div>
+    </div>
+    <div id="forgotForm" class="hidden">
+      <h2 class="auth-title">Reset password 🔑</h2>
+      <p class="auth-sub">We'll send a reset link to your email</p>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-control" id="resetEmail" placeholder="you@school.edu"></div>
+      <button class="btn btn-primary" onclick="doReset()">Send Reset Link</button>
+      <div class="auth-footer"><a onclick="showLogin()">← Back to Sign In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" class="app hidden">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">🎓</div>
+      <div class="sidebar-brand">Smart<span>Attend</span></div>
+    </div>
+    <div class="sidebar-user">
+      <div class="avatar" id="sidebarAvatar">A</div>
+      <div class="user-info">
+        <div class="name" id="sidebarName">Admin</div>
+        <div><span class="role-badge admin" id="sidebarBadge">Admin</span></div>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="toggleDark()">
+        <span class="icon">🌙</span> Dark Mode
+        <label class="switch" style="margin-left:auto" onclick="event.stopPropagation()">
+          <input type="checkbox" id="darkToggle" onchange="toggleDark()"><span class="slider"></span>
+        </label>
+      </div>
+      <div class="nav-item" onclick="doLogout()"><span class="icon">🚪</span> Sign Out</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="search-bar"><span>🔍</span><input type="text" placeholder="Search students, classes..." oninput="handleSearch(this.value)"></div>
+      <div class="topbar-actions">
+        <div class="icon-btn" onclick="openModal('notifModal')">🔔<span class="notif-dot"></span></div>
+        <div class="icon-btn" onclick="openModal('qrModal')">📱</div>
+        <div class="icon-btn" id="topbarAv">A</div>
+      </div>
+    </header>
+    <div class="page-content" id="pageContent"></div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="notifModal" onclick="closeMO(event,'notifModal')">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">🔔 Notifications</span><button class="modal-close" onclick="closeModal('notifModal')">✕</button></div>
+    <div id="notifList"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="qrModal" onclick="closeMO(event,'qrModal')">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">📱 QR Attendance</span><button class="modal-close" onclick="closeModal('qrModal')">✕</button></div>
+    <div class="qr-container"><div id="qrcode"></div><p style="margin-top:12px;font-size:.82rem;color:var(--text2);">Scan to mark attendance for today's session</p></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" style="flex:1" onclick="makeQR()">🔄 Regenerate QR</button>
+      <button class="btn btn-ghost" onclick="closeModal('qrModal')">Close</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="addStudentModal" onclick="closeMO(event,'addStudentModal')">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">➕ Add Student</span><button class="modal-close" onclick="closeModal('addStudentModal')">✕</button></div>
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" id="nsName" placeholder="Student full name"></div>
+    <div class="form-group"><label class="form-label">Student ID</label><input class="form-control" id="nsId" placeholder="e.g. STU-001"></div>
+    <div class="form-group"><label class="form-label">Class</label><select class="form-control" id="nsCls"><option>Class 10-A</option><option>Class 10-B</option><option>Class 11-A</option><option>Class 12-A</option></select></div>
+    <div class="form-group"><label class="form-label">Email</label><input class="form-control" id="nsEmail" placeholder="student@school.edu"></div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="addStudent()">Add Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('addStudentModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="addTeacherModal" onclick="closeMO(event,'addTeacherModal')">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">➕ Add Teacher</span><button class="modal-close" onclick="closeModal('addTeacherModal')">✕</button></div>
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-control" id="ntName" placeholder="Teacher full name"></div>
+    <div class="form-group"><label class="form-label">Subject</label><input class="form-control" id="ntSubj" placeholder="e.g. Mathematics"></div>
+    <div class="form-group"><label class="form-label">Class</label><select class="form-control" id="ntCls"><option>Class 10-A</option><option>Class 10-B</option><option>Class 11-A</option><option>Class 12-A</option></select></div>
+    <div class="form-group"><label class="form-label">Email</label><input class="form-control" id="ntEmail" placeholder="teacher@school.edu"></div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="addTeacher()">Add Teacher</button>
+      <button class="btn btn-ghost" onclick="closeModal('addTeacherModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE (lightweight fetch-based client) ──
+const SURL = 'https://rfdgyfauddtmpeluancq.supabase.co';
+const SKEY = 'sb_publishable_OGKj-9GVsFNjnsVGSYZI_Q_I0lhdjug';
+const sh = { 'apikey': SKEY, 'Authorization': 'Bearer ' + SKEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+
+async function dbInsert(table, data) {
+  try {
+    const r = await fetch(SURL + '/rest/v1/' + table, { method:'POST', headers: sh, body: JSON.stringify(data) });
+    return await r.json();
+  } catch(e) { return null; }
+}
+async function dbSelect(table, query='') {
+  try {
+    const r = await fetch(SURL + '/rest/v1/' + table + '?' + query, { headers: sh });
+    return await r.json();
+  } catch(e) { return []; }
+}
+
+// ── STATE ──
+let ROLE = 'admin';
+let PAGE = 'dashboard';
+let DARK = false;
+let SSEARCH = '';
+let CHARTS = {};
+
+const ROLEINFO = {
+  admin:   { name:'Dr. Priya Sharma', av:'PS', label:'Admin',   cls:'admin' },
+  teacher: { name:'Mr. Arjun Mehta',  av:'AM', label:'Teacher', cls:'teacher' },
+  student: { name:'Rahul Patil',      av:'RP', label:'Student', cls:'student' }
+};
+
+let STU = [
+  { id:'STU001', name:'Rahul Patil',    cls:'Class 10-A', email:'rahul@school.edu',   att:88, st:'present' },
+  { id:'STU002', name:'Priya Nair',     cls:'Class 10-A', email:'priya@school.edu',   att:95, st:'present' },
+  { id:'STU003', name:'Aditya Singh',   cls:'Class 10-B', email:'aditya@school.edu',  att:62, st:'absent'  },
+  { id:'STU004', name:'Sneha Kulkarni', cls:'Class 11-A', email:'sneha@school.edu',   att:79, st:'late'    },
+  { id:'STU005', name:'Vikas Reddy',    cls:'Class 12-A', email:'vikas@school.edu',   att:91, st:'present' },
+  { id:'STU006', name:'Anjali Desai',   cls:'Class 10-A', email:'anjali@school.edu',  att:58, st:'absent'  },
+  { id:'STU007', name:'Rohan Joshi',    cls:'Class 11-A', email:'rohan@school.edu',   att:83, st:'present' },
+  { id:'STU008', name:'Meera Bose',     cls:'Class 12-A', email:'meera@school.edu',   att:74, st:'late'    },
+];
+let TCH = [
+  { id:'TCH001', name:'Mr. Arjun Mehta',  subj:'Mathematics', cls:'Class 10-A', email:'arjun@school.edu' },
+  { id:'TCH002', name:'Ms. Kavita Rao',   subj:'Science',     cls:'Class 10-B', email:'kavita@school.edu' },
+  { id:'TCH003', name:'Mr. Suresh Patel', subj:'English',     cls:'Class 11-A', email:'suresh@school.edu' },
+  { id:'TCH004', name:'Dr. Anita Shah',   subj:'Comp. Sci.',  cls:'Class 12-A', email:'anita@school.edu' },
+];
+let TODAY_ATT = {};
+STU.forEach(s => TODAY_ATT[s.id] = s.st);
+
+const NFS = [
+  { icon:'⚠️', type:'warn',    title:'Low Attendance Alert',  sub:'Aditya Singh dropped to 62%',      time:'2 min ago' },
+  { icon:'🚨', type:'danger',  title:'Critical Alert',        sub:'Anjali Desai at 58% – urgent',     time:'15 min ago' },
+  { icon:'✅', type:'success', title:'Attendance Saved',       sub:'Class 10-A marked for today',       time:'1 hr ago' },
+  { icon:'📊', type:'info',    title:'Monthly Report Ready',  sub:'March 2026 report available',       time:'3 hr ago' },
+  { icon:'🎓', type:'info',    title:'New Student Added',     sub:'Rohan Joshi joined Class 11-A',     time:'1 day ago' },
+];
+
+// ── AUTH ──
+function pickRole(role, el) {
+  ROLE = role;
+  document.querySelectorAll('.role-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const em = { admin:'admin@school.edu', teacher:'teacher@school.edu', student:'student@school.edu' };
+  document.getElementById('loginEmail').value = em[role];
+}
+function showLogin()  { document.getElementById('loginForm').classList.remove('hidden'); document.getElementById('signupForm').classList.add('hidden'); document.getElementById('forgotForm').classList.add('hidden'); }
+function showSignup() { document.getElementById('loginForm').classList.add('hidden'); document.getElementById('signupForm').classList.remove('hidden'); document.getElementById('forgotForm').classList.add('hidden'); }
+function showForgot() { document.getElementById('loginForm').classList.add('hidden'); document.getElementById('signupForm').classList.add('hidden'); document.getElementById('forgotForm').classList.remove('hidden'); }
+
+function doLogin() {
+  const u = ROLEINFO[ROLE];
+  document.getElementById('sidebarAvatar').textContent = u.av;
+  document.getElementById('topbarAv').textContent = u.av;
+  document.getElementById('sidebarName').textContent = u.name;
+  const b = document.getElementById('sidebarBadge');
+  b.textContent = u.label; b.className = 'role-badge ' + u.cls;
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  buildNav(); navigate('dashboard');
+  document.getElementById('notifList').innerHTML = NFS.map(n => `<div class="notif-item"><div class="notif-icon ${n.type}">${n.icon}</div><div><div style="font-size:.85rem;font-weight:600;">${n.title}</div><div style="font-size:.78rem;color:var(--text2);margin-top:2px;">${n.sub}</div><div style="font-size:.72rem;color:var(--text3);margin-top:3px;font-family:'JetBrains Mono',monospace;">${n.time}</div></div></div>`).join('');
+  makeQR();
+}
+function doSignup() {
+  const n=document.getElementById('regName').value.trim(), e=document.getElementById('regEmail').value.trim(), p=document.getElementById('regPass').value;
+  if(!n||!e||!p) { toast('⚠️ Please fill all fields'); return; }
+  dbInsert('users', { name:n, email:e, role:document.getElementById('regRole').value, password:p });
+  toast('✅ Account created! Please sign in.'); showLogin();
+}
+function doReset() {
+  const e=document.getElementById('resetEmail').value.trim();
+  if(!e) { toast('⚠️ Enter your email'); return; }
+  toast('📧 Reset link sent to ' + e); showLogin();
+}
+function doLogout() {
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.getElementById('appScreen').classList.add('hidden');
+  killCharts(); showLogin();
+}
+
+// ── NAV ──
+const NAVCFG = {
+  admin:[
+    {s:'Main',     items:[{id:'dashboard',i:'📊',l:'Dashboard'},{id:'analytics',i:'📈',l:'Analytics'}]},
+    {s:'Manage',   items:[{id:'students',i:'🎓',l:'Students'},{id:'teachers',i:'👨‍🏫',l:'Teachers'},{id:'classes',i:'🏫',l:'Classes & Subjects'}]},
+    {s:'Reports',  items:[{id:'reports',i:'📋',l:'Attendance Reports'},{id:'calendar',i:'📅',l:'Calendar View'},{id:'alerts',i:'🔔',l:'Alerts',b:2}]},
+  ],
+  teacher:[
+    {s:'Main',     items:[{id:'dashboard',i:'📊',l:'Dashboard'},{id:'markatt',i:'✅',l:'Mark Attendance'},{id:'history',i:'📋',l:'History'}]},
+    {s:'Students', items:[{id:'students',i:'🎓',l:'My Students'},{id:'calendar',i:'📅',l:'Calendar View'},{id:'reports',i:'📄',l:'Class Reports'}]},
+  ],
+  student:[
+    {s:'My Attendance',items:[{id:'dashboard',i:'📊',l:'My Dashboard'},{id:'calendar',i:'📅',l:'Calendar'},{id:'history',i:'📋',l:'History'}]},
+    {s:'More',         items:[{id:'alerts',i:'🔔',l:'My Alerts',b:1},{id:'reports',i:'📄',l:'Download Report'}]},
+  ],
+};
+function buildNav() {
+  const nav = document.getElementById('sidebarNav');
+  nav.innerHTML = '';
+  (NAVCFG[ROLE]||[]).forEach(sec => {
+    const d = document.createElement('div'); d.className = 'nav-section';
+    d.innerHTML = `<div class="nav-section-label">${sec.s}</div>`;
+    sec.items.forEach(item => {
+      const el = document.createElement('div'); el.className = 'nav-item'; el.id = 'nv-'+item.id;
+      el.innerHTML = `<span class="icon">${item.i}</span>${item.l}${item.b?`<span class="nb">${item.b}</span>`:''}`;
+      el.onclick = () => go(item.id); d.appendChild(el);
+    }); nav.appendChild(d);
+  });
+}
+function go(page) {
+  PAGE = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById('nv-'+page); if(el) el.classList.add('active');
+  const TT = {dashboard:'Dashboard',analytics:'Analytics',students:'Students',teachers:'Teachers',classes:'Classes & Subjects',reports:'Reports',calendar:'Calendar View',alerts:'Alerts',markatt:'Mark Attendance',history:'Attendance History'};
+  document.getElementById('topbarTitle').textContent = TT[page]||page;
+  killCharts(); document.getElementById('pageContent').innerHTML = '';
+  const P = {dashboard,analytics,students,teachers,classes,reports,calendar,alerts,markatt,history};
+  if(P[page]) P[page]();
+}
+function navigate(p) { go(p); }
+
+// ── HELPERS ──
+function set(html) { document.getElementById('pageContent').innerHTML = `<div class="page">${html}</div>`; }
+function killCharts() { Object.values(CHARTS).forEach(c=>{try{c.destroy();}catch(e){}}); CHARTS={}; }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeMO(e,id) { if(e.target.id===id) closeModal(id); }
+function toast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+function toggleDark() { DARK=!DARK; document.documentElement.setAttribute('data-theme',DARK?'dark':'light'); document.getElementById('darkToggle').checked=DARK; }
+function handleSearch(v) { SSEARCH=v; if(PAGE==='students') students(); }
+function makeQR() {
+  const el=document.getElementById('qrcode'); if(!el) return; el.innerHTML='';
+  try { new QRCode(el,{text:'SMARTATTEND:'+Date.now(),width:160,height:160,colorDark:'#0f1629',colorLight:'#ffffff'}); }
+  catch(e) { el.innerHTML='<div style="width:160px;height:160px;background:#f0f4ff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:2rem;">📱</div>'; }
+}
+function pbar(v) { const c=v>=75?'high':v>=60?'medium':'low'; return `<div class="progress-wrap" style="width:140px;"><div class="progress-bar"><div class="progress-fill ${c}" style="width:${v}%"></div></div><span class="progress-pct">${v}%</span></div>`; }
+function sbadge(v) { return v>=75?'present':v>=60?'late':'absent'; }
+function slabel(v) { return v>=75?'✅ Good':v>=60?'⚠ Warning':'🚨 Critical'; }
+function ini(n) { return n.split(' ').map(x=>x[0]).join('').slice(0,2); }
+function cap(s) { return s.charAt(0).toUpperCase()+s.slice(1); }
+
+// ── PAGES ──
+function dashboard() {
+  if(ROLE==='student') return stuDash();
+  if(ROLE==='teacher') return tchDash();
+  adminDash();
+}
+function adminDash() {
+  const tot=STU.length, p=STU.filter(s=>s.st==='present').length, a=STU.filter(s=>s.st==='absent').length, l=STU.filter(s=>s.st==='late').length;
+  const avg=Math.round(STU.reduce((x,s)=>x+s.att,0)/STU.length);
+  set(`
+  <div class="welcome-banner"><h2>Good morning, Dr. Sharma! ☀️</h2><p>Here's what's happening at your school today — ${new Date().toDateString()}</p></div>
+  <div class="alert warn"><span style="font-size:1.1rem;">⚠️</span><div><div style="font-weight:700;font-size:.85rem;">2 students below 75% attendance</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">Aditya Singh (62%) and Anjali Desai (58%) need immediate attention</div></div></div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon blue">🎓</div><div><div class="stat-value">${tot}</div><div class="stat-label">Total Students</div><div class="stat-change up">↑ +2 this month</div></div></div>
+    <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">${p}</div><div class="stat-label">Present Today</div><div class="stat-change up">↑ ${Math.round(p/tot*100)}%</div></div></div>
+    <div class="stat-card"><div class="stat-icon red">❌</div><div><div class="stat-value">${a}</div><div class="stat-label">Absent Today</div><div class="stat-change down">↓ ${Math.round(a/tot*100)}%</div></div></div>
+    <div class="stat-card"><div class="stat-icon purple">📊</div><div><div class="stat-value">${avg}%</div><div class="stat-label">Avg. Attendance</div><div class="stat-change up">↑ +3% vs last month</div></div></div>
+  </div>
+  <div class="grid-2" style="margin-bottom:20px;">
+    <div class="card"><div class="card-header"><div><div class="card-title">Weekly Trend</div><div class="card-sub">Last 7 days</div></div></div><div class="chart-card"><canvas id="cLine"></canvas></div></div>
+    <div class="card"><div class="card-header"><div><div class="card-title">Today's Status</div></div></div><div style="height:220px;display:flex;align-items:center;justify-content:center;"><canvas id="cDough" style="max-height:200px;"></canvas></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-header"><div class="card-title">Class-wise Attendance</div><button class="btn btn-sm btn-outline" onclick="go('reports')">View All</button></div><div class="chart-card"><canvas id="cBar"></canvas></div></div>
+    <div class="card"><div class="card-header"><div class="card-title">Recent Activity</div></div>${NFS.slice(0,4).map(n=>`<div class="notif-item"><div class="notif-icon ${n.type}">${n.icon}</div><div><div style="font-size:.85rem;font-weight:600;">${n.title}</div><div style="font-size:.78rem;color:var(--text2);margin-top:2px;">${n.sub}</div><div style="font-size:.72rem;color:var(--text3);margin-top:3px;">${n.time}</div></div></div>`).join('')}</div>
+  </div>`);
+  requestAnimationFrame(()=>{
+    const lc=document.getElementById('cLine');
+    if(lc) CHARTS.line=new Chart(lc,{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Present',data:[85,90,82,88,91,78,87],borderColor:'#12b76a',backgroundColor:'rgba(18,183,106,.1)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#12b76a'},{label:'Absent',data:[15,10,18,12,9,22,13],borderColor:'#f04438',backgroundColor:'rgba(240,68,56,.07)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#f04438'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{family:'Sora',size:11},boxWidth:10}}},scales:{x:{grid:{display:false}},y:{min:0,max:100,grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'Sora',size:10}}}}}});
+    const dc=document.getElementById('cDough');
+    if(dc) CHARTS.d=new Chart(dc,{type:'doughnut',data:{labels:['Present','Absent','Late'],datasets:[{data:[p,a,l],backgroundColor:['#12b76a','#f04438','#f79009'],borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{family:'Sora',size:11},boxWidth:10,padding:16}}},cutout:'68%'}});
+    const bc=document.getElementById('cBar');
+    if(bc) CHARTS.bar=new Chart(bc,{type:'bar',data:{labels:['10-A','10-B','11-A','12-A'],datasets:[{label:'Attendance %',data:[88,75,81,92],backgroundColor:['rgba(59,91,219,.75)','rgba(124,58,237,.75)','rgba(18,183,106,.75)','rgba(240,68,56,.75)'],borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{family:'Sora',size:10}},grid:{color:'rgba(0,0,0,.04)'}}}}});
+  });
+}
+function tchDash() {
+  const myS=STU.filter(s=>s.cls==='Class 10-A'), p=myS.filter(s=>s.st==='present').length, a=myS.filter(s=>s.st==='absent').length;
+  set(`
+  <div class="welcome-banner"><h2>Hello, Mr. Mehta! 👋</h2><p>Class 10-A · Mathematics · ${new Date().toDateString()}</p></div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon blue">🎓</div><div><div class="stat-value">${myS.length}</div><div class="stat-label">My Students</div></div></div>
+    <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">${p}</div><div class="stat-label">Present Today</div></div></div>
+    <div class="stat-card"><div class="stat-icon red">❌</div><div><div class="stat-value">${a}</div><div class="stat-label">Absent Today</div></div></div>
+    <div class="stat-card"><div class="stat-icon purple">📊</div><div><div class="stat-value">88%</div><div class="stat-label">Class Avg.</div></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-header"><div class="card-title">Today's Attendance</div><button class="btn btn-sm btn-primary" onclick="go('markatt')">Mark Now →</button></div>
+      ${myS.map(s=>`<div class="srow"><div class="avatar sm">${ini(s.name)}</div><div style="flex:1"><div style="font-weight:600;font-size:.85rem;">${s.name}</div></div><span class="badge ${s.st}"><span class="badge-dot"></span>${cap(s.st)}</span></div>`).join('')}
+    </div>
+    <div class="card"><div class="card-header"><div class="card-title">Attendance Trend</div></div><div class="chart-card"><canvas id="cT"></canvas></div></div>
+  </div>`);
+  requestAnimationFrame(()=>{
+    const c=document.getElementById('cT');
+    if(c) CHARTS.t=new Chart(c,{type:'line',data:{labels:['W1','W2','W3','W4','W5'],datasets:[{label:'Attendance %',data:[82,87,85,90,88],borderColor:'#4c6ef5',backgroundColor:'rgba(76,110,245,.1)',fill:true,tension:.4,pointRadius:5,pointBackgroundColor:'#4c6ef5'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{min:60,max:100,ticks:{callback:v=>v+'%',font:{family:'Sora',size:10}}}}}});
+  });
+}
+function stuDash() {
+  const me=STU[0], pct=me.att, pcl=pct>=75?'high':pct>=60?'medium':'low';
+  const alrt = pct<75 ? `<div class="alert danger"><span style="font-size:1.1rem;">🚨</span><div><div style="font-weight:700;font-size:.85rem;">Your attendance is critically low!</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">You need more classes to meet the 75% minimum for exams.</div></div></div>` : pct<80 ? `<div class="alert warn"><span style="font-size:1.1rem;">⚠️</span><div><div style="font-weight:700;font-size:.85rem;">Attendance warning!</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">Approaching the minimum threshold. Attend all classes.</div></div></div>` : '';
+  set(`
+  ${alrt}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon blue">📊</div><div><div class="stat-value">${pct}%</div><div class="stat-label">Overall Attendance</div></div></div>
+    <div class="stat-card"><div class="stat-icon green">✅</div><div><div class="stat-value">42</div><div class="stat-label">Days Present</div></div></div>
+    <div class="stat-card"><div class="stat-icon red">❌</div><div><div class="stat-value">6</div><div class="stat-label">Days Absent</div></div></div>
+    <div class="stat-card"><div class="stat-icon purple">🕐</div><div><div class="stat-value">4</div><div class="stat-label">Days Late</div></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-header"><div class="card-title">Subject-wise Attendance</div></div>
+      ${[['Mathematics',pct,pcl],['Science',92,'high'],['English',85,'high'],['Computer Science',79,'medium']].map(([s,v,c])=>`<div style="margin-bottom:16px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:.85rem;font-weight:600;"><span>${s}</span><span>${v}%</span></div><div class="progress-bar"><div class="progress-fill ${c}" style="width:${v}%"></div></div></div>`).join('')}
+    </div>
+    <div class="card"><div class="card-header"><div class="card-title">Monthly Overview</div></div><div class="chart-card"><canvas id="cS"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header"><div class="card-title">Recent Attendance</div><button class="btn btn-sm btn-outline" onclick="go('calendar')">Calendar View</button></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Status</th></tr></thead><tbody>
+      <tr><td style="font-family:'JetBrains Mono',monospace;font-size:.8rem;">Mar 19, 2026</td><td>Mathematics</td><td><span class="badge present"><span class="badge-dot"></span>Present</span></td></tr>
+      <tr><td style="font-family:'JetBrains Mono',monospace;font-size:.8rem;">Mar 18, 2026</td><td>Science</td><td><span class="badge absent"><span class="badge-dot"></span>Absent</span></td></tr>
+      <tr><td style="font-family:'JetBrains Mono',monospace;font-size:.8rem;">Mar 17, 2026</td><td>English</td><td><span class="badge late"><span class="badge-dot"></span>Late</span></td></tr>
+      <tr><td style="font-family:'JetBrains Mono',monospace;font-size:.8rem;">Mar 16, 2026</td><td>Computer Science</td><td><span class="badge present"><span class="badge-dot"></span>Present</span></td></tr>
+    </tbody></table></div>
+  </div>`);
+  requestAnimationFrame(()=>{
+    const c=document.getElementById('cS');
+    if(c) CHARTS.s=new Chart(c,{type:'bar',data:{labels:['Oct','Nov','Dec','Jan','Feb','Mar'],datasets:[{label:'%',data:[90,85,72,88,81,88],backgroundColor:'rgba(59,91,219,.75)',borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{min:50,max:100,ticks:{callback:v=>v+'%',font:{family:'Sora',size:10}}}}}});
+  });
+}
+function analytics() {
+  set(`
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-icon blue">📊</div><div><div class="stat-value">83%</div><div class="stat-label">School Avg.</div></div></div>
+    <div class="stat-card"><div class="stat-icon green">🏆</div><div><div class="stat-value">12-A</div><div class="stat-label">Top Class</div></div></div>
+    <div class="stat-card"><div class="stat-icon red">📉</div><div><div class="stat-value">2</div><div class="stat-label">Students at Risk</div></div></div>
+    <div class="stat-card"><div class="stat-icon purple">📅</div><div><div class="stat-value">48</div><div class="stat-label">School Days</div></div></div>
+  </div>
+  <div class="grid-2" style="margin-bottom:20px;">
+    <div class="card"><div class="card-header"><div class="card-title">Monthly Trend</div></div><div class="chart-card"><canvas id="cAL"></canvas></div></div>
+    <div class="card"><div class="card-header"><div class="card-title">Class Comparison</div></div><div class="chart-card"><canvas id="cAB"></canvas></div></div>
+  </div>
+  <div class="card"><div class="card-header"><div class="card-title">⚠️ Students At Risk (Below 75%)</div></div>
+    <div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Attendance</th><th>Status</th><th>Action</th></tr></thead><tbody>
+      ${STU.filter(s=>s.att<75).map(s=>`<tr>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar sm">${ini(s.name)}</div><span style="font-weight:600;">${s.name}</span></div></td>
+        <td><span class="chip">${s.cls}</span></td>
+        <td>${pbar(s.att)}</td>
+        <td><span class="badge absent">At Risk</span></td>
+        <td><button class="btn btn-sm btn-red" onclick="toast('📧 Notification sent to ${s.name.split(' ')[0]}\\'s parents!')">Notify Parents</button></td>
+      </tr>`).join('')}
+    </tbody></table></div>
+  </div>`);
+  requestAnimationFrame(()=>{
+    const c1=document.getElementById('cAL');
+    if(c1) CHARTS.al=new Chart(c1,{type:'line',data:{labels:['Oct','Nov','Dec','Jan','Feb','Mar'],datasets:[{label:'Attendance %',data:[88,85,80,87,84,83],borderColor:'#4c6ef5',backgroundColor:'rgba(76,110,245,.1)',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{min:60,max:100,ticks:{callback:v=>v+'%',font:{family:'Sora',size:10}}}}}});
+    const c2=document.getElementById('cAB');
+    if(c2) CHARTS.ab=new Chart(c2,{type:'bar',data:{labels:['10-A','10-B','11-A','12-A'],datasets:[{label:'Present %',data:[88,75,81,92],backgroundColor:'#12b76a',borderRadius:6},{label:'Absent %',data:[12,25,19,8],backgroundColor:'#f04438',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{family:'Sora',size:11},boxWidth:10}}},scales:{x:{grid:{display:false},stacked:true},y:{stacked:true,ticks:{callback:v=>v+'%',font:{family:'Sora',size:10}}}}}});
+  });
+}
+function students() {
+  const list=STU.filter(s=>!SSEARCH||s.name.toLowerCase().includes(SSEARCH.toLowerCase())||s.id.toLowerCase().includes(SSEARCH.toLowerCase()));
+  set(`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div style="font-size:1.1rem;font-weight:700;">All Students (${list.length})</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div class="search-bar" style="width:220px;"><span>🔍</span><input type="text" placeholder="Search..." value="${SSEARCH}" oninput="SSEARCH=this.value;students();" style="border:none;background:none;outline:none;font-family:inherit;font-size:.85rem;color:var(--text);flex:1;"></div>
+      <button class="btn btn-primary btn-sm" onclick="openModal('addStudentModal')">+ Add Student</button>
+      <button class="btn btn-ghost btn-sm" onclick="toast('📊 Exporting to Excel...')">⬇ Export</button>
+    </div>
+  </div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Student</th><th>ID</th><th>Class</th><th>Attendance</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    ${list.map(s=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar sm">${ini(s.name)}</div><div><div style="font-weight:600;">${s.name}</div><div style="font-size:.75rem;color:var(--text3);">${s.email}</div></div></div></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2);">${s.id}</td>
+      <td><span class="chip">${s.cls}</span></td>
+      <td>${pbar(s.att)}</td>
+      <td><span class="badge ${sbadge(s.att)}">${slabel(s.att)}</span></td>
+      <td><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-outline" onclick="toast('👁 Viewing ${s.name}')">👁 View</button><button class="btn btn-sm btn-ghost" onclick="delStu('${s.id}')">🗑</button></div></td>
+    </tr>`).join('')}
+  </tbody></table></div></div>`);
+}
+async function addStudent() {
+  const n=document.getElementById('nsName').value.trim(), id=document.getElementById('nsId').value.trim(), cls=document.getElementById('nsCls').value, email=document.getElementById('nsEmail').value.trim();
+  if(!n||!id) { toast('⚠️ Name and ID are required'); return; }
+  STU.push({id,name:n,cls,email,att:100,st:'present'});
+  TODAY_ATT[id]='present';
+  dbInsert('students',{name:n,student_code:id,email,class_id:null}).then(()=>toast('✅ Saved to Supabase database!'));
+  closeModal('addStudentModal');
+  students(); toast('✅ Student added!');
+  ['nsName','nsId','nsEmail'].forEach(f=>document.getElementById(f).value='');
+}
+function delStu(id) { if(!confirm('Remove this student?')) return; STU=STU.filter(s=>s.id!==id); students(); toast('🗑️ Student removed.'); }
+function teachers() {
+  set(`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+    <div style="font-size:1.1rem;font-weight:700;">Teaching Staff (${TCH.length})</div>
+    <div style="display:flex;gap:10px;"><button class="btn btn-primary btn-sm" onclick="openModal('addTeacherModal')">+ Add Teacher</button><button class="btn btn-ghost btn-sm" onclick="toast('📊 Exporting...')">⬇ Export</button></div>
+  </div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Teacher</th><th>ID</th><th>Subject</th><th>Class</th><th>Actions</th></tr></thead><tbody>
+    ${TCH.map(t=>`<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar sm green">${ini(t.name)}</div><div><div style="font-weight:600;">${t.name}</div><div style="font-size:.75rem;color:var(--text3);">${t.email}</div></div></div></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2);">${t.id}</td>
+      <td><span class="chip">📚 ${t.subj}</span></td>
+      <td><span class="chip">🏫 ${t.cls}</span></td>
+      <td><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-outline" onclick="toast('✏️ Editing ${t.name}')">✏ Edit</button><button class="btn btn-sm btn-ghost" onclick="delTch('${t.id}')">🗑</button></div></td>
+    </tr>`).join('')}
+  </tbody></table></div></div>`);
+}
+async function addTeacher() {
+  const n=document.getElementById('ntName').value.trim(), subj=document.getElementById('ntSubj').value.trim(), cls=document.getElementById('ntCls').value, email=document.getElementById('ntEmail').value.trim();
+  if(!n) { toast('⚠️ Please enter teacher name'); return; }
+  const id='TCH00'+(TCH.length+1);
+  TCH.push({id,name:n,subj,cls,email:email||'teacher@school.edu'});
+  dbInsert('teachers',{name:n,subject:subj,email:email||'teacher@school.edu'});
+  closeModal('addTeacherModal'); teachers(); toast('✅ Teacher added!');
+  ['ntName','ntSubj','ntEmail'].forEach(f=>document.getElementById(f).value='');
+}
+function delTch(id) { if(!confirm('Remove this teacher?')) return; TCH=TCH.filter(t=>t.id!==id); teachers(); toast('🗑️ Teacher removed.'); }
+function classes() {
+  const CL=[{n:'Class 10-A',t:'Mr. Arjun Mehta',s:'Mathematics',c:3,r:'101'},{n:'Class 10-B',t:'Ms. Kavita Rao',s:'Science',c:1,r:'102'},{n:'Class 11-A',t:'Mr. Suresh Patel',s:'English',c:2,r:'201'},{n:'Class 12-A',t:'Dr. Anita Shah',s:'CS',c:2,r:'301'}];
+  set(`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+    <div style="font-size:1.1rem;font-weight:700;">Classes & Subjects</div>
+    <button class="btn btn-primary btn-sm" onclick="toast('➕ Add Class — coming soon!')">+ Create Class</button>
+  </div>
+  <div class="grid-2">${CL.map(c=>`<div class="card" style="border-left:4px solid var(--accent);">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;"><div><div style="font-size:1.1rem;font-weight:700;">${c.n}</div><div style="color:var(--text2);font-size:.82rem;margin-top:4px;">Room ${c.r}</div></div><span class="chip">📚 ${c.s}</span></div>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;"><div style="display:flex;gap:8px;font-size:.83rem;"><span>👨‍🏫</span><span>${c.t}</span></div><div style="display:flex;gap:8px;font-size:.83rem;"><span>🎓</span><span>${c.c} students</span></div></div>
+    <div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-sm btn-outline" style="flex:1" onclick="toast('📋 Viewing ${c.n}')">View Students</button><button class="btn btn-sm btn-ghost" onclick="toast('✏️ Edit coming soon')">✏ Edit</button></div>
+  </div>`).join('')}</div>`);
+}
+function markatt() {
+  const myS = ROLE==='teacher' ? STU.filter(s=>s.cls==='Class 10-A') : STU;
+  set(`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div><div style="font-size:1.1rem;font-weight:700;">Mark Attendance</div><div style="color:var(--text3);font-size:.82rem;margin-top:2px;">Class 10-A · Mathematics · ${new Date().toDateString()}</div></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-sm btn-outline" onclick="bulkMark('present')">✅ All Present</button>
+      <button class="btn btn-sm btn-outline" onclick="bulkMark('absent')">❌ All Absent</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table><thead><tr><th>Student</th><th>ID</th><th>Status</th><th>Mark</th></tr></thead><tbody>
+      ${myS.map(s=>`<tr id="ar-${s.id}">
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="avatar sm">${ini(s.name)}</div><span style="font-weight:600;">${s.name}</span></div></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2);">${s.id}</td>
+        <td id="ast-${s.id}"><span class="badge ${TODAY_ATT[s.id]||'present'}"><span class="badge-dot"></span>${cap(TODAY_ATT[s.id]||'present')}</span></td>
+        <td><div class="att-btn-group">
+          <button class="att-btn ${(TODAY_ATT[s.id]||'present')==='present'?'sp':''}" onclick="markOne('${s.id}','present',this)">P</button>
+          <button class="att-btn ${TODAY_ATT[s.id]==='absent'?'sa':''}" onclick="markOne('${s.id}','absent',this)">A</button>
+          <button class="att-btn ${TODAY_ATT[s.id]==='late'?'sl':''}" onclick="markOne('${s.id}','late',this)">L</button>
+        </div></td>
+      </tr>`).join('')}
+    </tbody></table></div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-primary" style="flex:1" id="saveBtn" onclick="saveAtt(this)">💾 Save Attendance</button>
+      <button class="btn btn-ghost" onclick="go('history')">View History</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;border:2px dashed var(--border);">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="font-size:2rem;">📱</div>
+      <div><div style="font-weight:700;margin-bottom:4px;">QR Code Attendance</div><div style="color:var(--text2);font-size:.85rem;">Students scan QR to mark attendance automatically</div></div>
+      <button class="btn btn-sm btn-outline" style="margin-left:auto" onclick="openModal('qrModal')">Generate QR →</button>
+    </div>
+  </div>`);
+}
+function markOne(id, st, btn) {
+  TODAY_ATT[id]=st;
+  const el=document.getElementById('ast-'+id);
+  if(el) el.innerHTML=`<span class="badge ${st}"><span class="badge-dot"></span>${cap(st)}</span>`;
+  btn.closest('tr').querySelectorAll('.att-btn').forEach(b=>b.className='att-btn');
+  btn.classList.add(st==='present'?'sp':st==='absent'?'sa':'sl');
+  const s=STU.find(s=>s.id===id); if(s) s.st=st;
+}
+function bulkMark(st) { STU.forEach(s=>{TODAY_ATT[s.id]=st;s.st=st;}); markatt(); toast('✅ All marked as '+st); }
+async function saveAtt(btn) {
+  const o=btn.innerHTML; btn.innerHTML='<div class="spinner"></div> Saving...'; btn.disabled=true;
+  const today=new Date().toISOString().split('T')[0];
+  const rows=Object.entries(TODAY_ATT).map(([sid,st])=>({student_id:null,date:today,status:st}));
+  await dbInsert('attendance',rows);
+  toast('✅ Attendance saved to Supabase database!');
+  setTimeout(()=>{btn.innerHTML='✅ Saved!';btn.disabled=false;setTimeout(()=>btn.innerHTML=o,1500);},1000);
+}
+function history() {
+  const rows=[{d:'Mar 19, 2026',n:'Rahul Patil',c:'10-A',s:'Mathematics',st:'present'},{d:'Mar 19, 2026',n:'Priya Nair',c:'10-A',s:'Mathematics',st:'present'},{d:'Mar 19, 2026',n:'Aditya Singh',c:'10-B',s:'Science',st:'absent'},{d:'Mar 18, 2026',n:'Sneha Kulkarni',c:'11-A',s:'English',st:'late'},{d:'Mar 18, 2026',n:'Vikas Reddy',c:'12-A',s:'CS',st:'present'},{d:'Mar 18, 2026',n:'Anjali Desai',c:'10-A',s:'Mathematics',st:'absent'},{d:'Mar 17, 2026',n:'Rohan Joshi',c:'11-A',s:'English',st:'present'},{d:'Mar 17, 2026',n:'Meera Bose',c:'12-A',s:'CS',st:'late'}];
+  set(`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div style="font-size:1.1rem;font-weight:700;">Attendance History</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <select class="form-control" style="width:auto;padding:8px 12px;font-size:.82rem;"><option>All Classes</option><option>Class 10-A</option><option>Class 10-B</option></select>
+      <input type="month" class="form-control" style="width:auto;padding:8px 12px;font-size:.82rem;" value="2026-03">
+      <button class="btn btn-sm btn-outline" onclick="toast('📊 Exporting...')">⬇ Export</button>
+    </div>
+  </div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Subject</th><th>Status</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td style="font-family:'JetBrains Mono',monospace;font-size:.8rem;">${r.d}</td><td style="font-weight:600;">${r.n}</td><td><span class="chip">Class ${r.c}</span></td><td>${r.s}</td><td><span class="badge ${r.st}"><span class="badge-dot"></span>${cap(r.st)}</span></td></tr>`).join('')}
+  </tbody></table></div></div>`);
+}
+function reports() {
+  set(`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div style="font-size:1.1rem;font-weight:700;">Attendance Reports</div>
+    <div style="display:flex;gap:10px;"><button class="btn btn-sm btn-primary" onclick="toast('📄 Generating PDF...')">📄 Export PDF</button><button class="btn btn-sm btn-outline" onclick="toast('📊 Exporting Excel...')">📊 Export Excel</button></div>
+  </div>
+  <div class="tabs"><button class="tab active" onclick="swTab(this,'rS')">By Student</button><button class="tab" onclick="swTab(this,'rC')">By Class</button></div>
+  <div id="rS" class="card"><div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Present</th><th>Absent</th><th>Late</th><th>Attendance %</th><th>Status</th></tr></thead><tbody>
+    ${STU.map(s=>{const p=Math.round(s.att*0.48/10),a=Math.round((100-s.att)*0.48/10),l=48-p-a;return`<tr><td style="font-weight:600;">${s.name}</td><td><span class="chip">${s.cls}</span></td><td style="color:var(--green);font-weight:700;text-align:center;">${p}</td><td style="color:var(--red);font-weight:700;text-align:center;">${a}</td><td style="color:var(--yellow);font-weight:700;text-align:center;">${l}</td><td>${pbar(s.att)}</td><td><span class="badge ${sbadge(s.att)}">${s.att>=75?'Good':s.att>=60?'Warning':'Critical'}</span></td></tr>`;}).join('')}
+  </tbody></table></div></div>
+  <div id="rC" class="hidden card"><div class="table-wrap"><table><thead><tr><th>Class</th><th>Teacher</th><th>Students</th><th>Avg. Attendance</th></tr></thead><tbody>
+    <tr><td style="font-weight:700;">Class 10-A</td><td>Mr. Arjun Mehta</td><td>3</td><td>${pbar(88)}</td></tr>
+    <tr><td style="font-weight:700;">Class 10-B</td><td>Ms. Kavita Rao</td><td>1</td><td>${pbar(75)}</td></tr>
+    <tr><td style="font-weight:700;">Class 11-A</td><td>Mr. Suresh Patel</td><td>2</td><td>${pbar(81)}</td></tr>
+    <tr><td style="font-weight:700;">Class 12-A</td><td>Dr. Anita Shah</td><td>2</td><td>${pbar(92)}</td></tr>
+  </tbody></table></div></div>`);
+}
+function swTab(btn, id) {
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); btn.classList.add('active');
+  ['rS','rC'].forEach(i=>document.getElementById(i)?.classList.add('hidden'));
+  document.getElementById(id)?.classList.remove('hidden');
+}
+function calendar() {
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),td=now.getDate();
+  const dim=new Date(y,m+1,0).getDate(), fd=new Date(y,m,1).getDay();
+  const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const am={};
+  for(let d=1;d<=td;d++) am[d]=d===9||d===15||d===21?'absent':d===7||d===17?'late':'present';
+  let cells='';
+  for(let i=0;i<fd;i++) cells+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=dim;d++) {
+    const cl=d>td?'future':(am[d]||'present'), tok=d===td?'today':'';
+    cells+=`<div class="cal-day ${cl} ${tok}">${d}</div>`;
+  }
+  set(`
+  <div class="card" style="margin-bottom:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div class="card-title">${MN[m]} ${y}</div>
+      <div style="display:flex;gap:8px;"><button class="btn btn-sm btn-ghost">← Prev</button><button class="btn btn-sm btn-ghost">Next →</button></div>
+    </div>
+    <div class="cal-head">${DN.map(d=>`<div class="cal-lbl">${d}</div>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+    <div class="legend" style="margin-top:16px;justify-content:center;">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Present</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Absent</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Late</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--border)"></div>Upcoming</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title" style="margin-bottom:16px;">Month Summary</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="background:var(--green-light);border-radius:12px;padding:16px;text-align:center;"><div style="font-size:1.5rem;font-weight:800;color:var(--green);">18</div><div style="font-size:.75rem;color:var(--text2);font-weight:600;">Present</div></div>
+        <div style="background:var(--red-light);border-radius:12px;padding:16px;text-align:center;"><div style="font-size:1.5rem;font-weight:800;color:var(--red);">3</div><div style="font-size:.75rem;color:var(--text2);font-weight:600;">Absent</div></div>
+        <div style="background:var(--yellow-light);border-radius:12px;padding:16px;text-align:center;"><div style="font-size:1.5rem;font-weight:800;color:var(--yellow);">2</div><div style="font-size:.75rem;color:var(--text2);font-weight:600;">Late</div></div>
+        <div style="background:var(--accent-light);border-radius:12px;padding:16px;text-align:center;"><div style="font-size:1.5rem;font-weight:800;color:var(--accent);">87%</div><div style="font-size:.75rem;color:var(--text2);font-weight:600;">This Month</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-title" style="margin-bottom:16px;">Attendance Split</div><div class="chart-card" style="height:200px;"><canvas id="cCal"></canvas></div></div>
+  </div>`);
+  requestAnimationFrame(()=>{
+    const c=document.getElementById('cCal');
+    if(c) CHARTS.cal=new Chart(c,{type:'doughnut',data:{labels:['Present','Absent','Late'],datasets:[{data:[18,3,2],backgroundColor:['#12b76a','#f04438','#f79009'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{family:'Sora',size:11},boxWidth:10,padding:14}}},cutout:'65%'}});
+  });
+}
+function alerts() {
+  set(`
+  <div style="font-size:1.1rem;font-weight:700;margin-bottom:20px;">Alerts & Notifications</div>
+  <div class="alert danger" style="margin-bottom:12px;"><span style="font-size:1.1rem;">🚨</span><div style="flex:1"><div style="font-weight:700;font-size:.85rem;">Anjali Desai – Critical (58%)</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">Attendance critically below 75%. Immediate intervention required.</div></div><button class="btn btn-sm btn-red" onclick="this.closest('.alert').remove();toast('✅ Alert dismissed')">Dismiss</button></div>
+  <div class="alert warn" style="margin-bottom:12px;"><span style="font-size:1.1rem;">⚠️</span><div style="flex:1"><div style="font-weight:700;font-size:.85rem;">Aditya Singh – Warning (62%)</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">Below 75% threshold. Contact parents/guardian immediately.</div></div><button class="btn btn-sm btn-ghost" onclick="this.closest('.alert').remove();toast('✅ Alert dismissed')">Dismiss</button></div>
+  <div class="alert warn" style="margin-bottom:12px;"><span style="font-size:1.1rem;">📉</span><div style="flex:1"><div style="font-weight:700;font-size:.85rem;">Meera Bose – Approaching Warning (74%)</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">One more absence will drop below the 75% threshold.</div></div><button class="btn btn-sm btn-ghost" onclick="this.closest('.alert').remove();toast('✅ Alert dismissed')">Dismiss</button></div>
+  <div class="alert info" style="margin-bottom:12px;"><span style="font-size:1.1rem;">📊</span><div style="flex:1"><div style="font-weight:700;font-size:.85rem;">Monthly Report Available</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">March 2026 attendance report is ready to download.</div></div><button class="btn btn-sm btn-outline" onclick="toast('📄 Downloading...')">Download</button></div>
+  <div class="alert success"><span style="font-size:1.1rem;">✅</span><div><div style="font-weight:700;font-size:.85rem;">Attendance Saved</div><div style="font-size:.8rem;margin-top:2px;color:var(--text2);">Class 10-A attendance for today has been saved to database.</div></div></div>`);
+}
+</script>
+</body>
+</html>
